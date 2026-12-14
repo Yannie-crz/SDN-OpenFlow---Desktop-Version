@@ -53,6 +53,32 @@ const DEFAULT_LINKS = [
 let nodes = Object.fromEntries(Object.entries(DEFAULT_NODES).map(([k, v]) => [k, { ...v }]));
 let links = DEFAULT_LINKS.map(l => ({ ...l }));
 let _lastTopologySignature = "";
+let topologyHotspotOnly = false;
+try {
+    topologyHotspotOnly = localStorage.getItem("sdn_topo_hs_only") === "1";
+} catch (e) {}
+
+function syncTopologyFilterBtn() {
+    const btn = document.getElementById("btn-topo-hs-filter");
+    if (!btn) return;
+    btn.textContent = topologyHotspotOnly ? "Hotspot Only: On" : "Hotspot Only: Off";
+    btn.classList.toggle("btn-primary", topologyHotspotOnly);
+    btn.classList.toggle("btn-secondary", !topologyHotspotOnly);
+}
+
+function toggleTopologyHotspotFilter() {
+    topologyHotspotOnly = !topologyHotspotOnly;
+    try {
+        localStorage.setItem("sdn_topo_hs_only", topologyHotspotOnly ? "1" : "0");
+    } catch (e) {}
+    syncTopologyFilterBtn();
+    _lastTopologySignature = "";
+    if (telemetryData && telemetryData.live_host) {
+        updateLiveHostPanel(telemetryData.live_host);
+    }
+}
+window.toggleTopologyHotspotFilter = toggleTopologyHotspotFilter;
+document.addEventListener("DOMContentLoaded", syncTopologyFilterBtn);
 
 // Rich Architectural & Telemetry Metadata for Hover Explanations
 const nodeMeta = {
@@ -616,9 +642,17 @@ function renderTopology(nowTs) {
             ctx.fillText(txt, midX, midY - 4);
             ctx.textAlign = "left";
         } else if (l.label) {
+            // Position host access labels (lan1/hs1) 62% toward the host so they never clip against tier boxes
+            const lx = n2.x + (n1.x - n2.x) * 0.62;
+            const ly = n2.y + (n1.y - n2.y) * 0.62;
             ctx.font = "9px 'JetBrains Mono', monospace";
+            const tw = ctx.measureText(l.label).width;
+            ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+            ctx.fillRect(lx - tw / 2 - 2, ly - 10, tw + 4, 11);
             ctx.fillStyle = isHoveredLink ? "#0284c7" : "#64748b";
-            ctx.fillText(l.label, midX + 3, midY - 3);
+            ctx.textAlign = "center";
+            ctx.fillText(l.label, lx, ly - 2);
+            ctx.textAlign = "left";
         }
     });
 
@@ -1545,8 +1579,11 @@ function updateLiveHostPanel(liveHost, ofpChannel, isFifo) {
     if (currentTrafficSource === "LIVE_HOST" && lanDevices.length > 0) {
         // Build dynamic topology strictly from real connected devices (no empty placeholder slots)
         const nonGwDevices = lanDevices.filter(d => !d.is_gateway);
+        const filteredDevices = topologyHotspotOnly
+            ? nonGwDevices.filter(d => d.is_hotspot_client || d.is_self)
+            : nonGwDevices;
         // Sort: Hotspot clients first, then This PC, then active LAN peers (max 7 for crisp layout)
-        const sortedLive = [...nonGwDevices].sort((a, b) => {
+        const sortedLive = [...filteredDevices].sort((a, b) => {
             const rank = (d) => (d.is_hotspot_client ? 0 : (d.is_self ? 1 : 2));
             return rank(a) - rank(b);
         }).slice(0, 7);
