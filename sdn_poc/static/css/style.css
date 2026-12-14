@@ -1963,25 +1963,22 @@ body {
 }
 
 /* ==========================================================================
-   MODERN LIGHT UI OVERHAUL (Ubiquiti UniFi / Tailscale Aesthetic)
+   CLEAN ENGINEERING LIGHT LAYOUT (Flat, Crisp, Zero Decorative Clutter)
    ========================================================================== */
 :root {
-    --bg-page: #f3f5f9;
+    --bg-page: #f5f6f8;
     --bg-surface: #ffffff;
     --bg-surface-elevated: #f8fafc;
-    --border: #e5e9f0;
-    --border-light: #d6dde8;
-    --text-main: #0f172a;
-    --text-muted: #475569;
-    --text-dim: #64748b;
-    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.025);
-    --shadow-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 8px 20px rgba(15, 23, 42, 0.04);
+    --border: #dfe3e8;
+    --border-light: #cdd4de;
+    --text-main: #111827;
+    --text-muted: #4b5563;
+    --text-dim: #6b7280;
 }
 
 body {
     background-color: var(--bg-page);
     color: var(--text-main);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 /* 2-Tier Clean Header (Navbar + Dedicated Status Strip, zero overflow) */
@@ -1991,11 +1988,9 @@ body {
     align-items: stretch;
     gap: 0;
     padding: 0;
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: #ffffff;
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    box-shadow: none;
 }
 
 .header-top-row {
@@ -2004,41 +1999,22 @@ body {
     align-items: center;
     flex-wrap: wrap;
     gap: 10px 16px;
-    padding: 12px 24px;
+    padding: 10px 24px;
     max-width: 1480px;
     width: 100%;
     margin: 0 auto;
 }
 
-.brand-logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-    border: 1px solid #bfdbfe;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.status-indicator.online {
-    width: 10px;
-    height: 10px;
-    background: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
-}
-
 .system-title {
     font-size: 15.5px;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #0f172a;
+    letter-spacing: -0.015em;
+    color: #111827;
 }
 
 .system-subtitle {
     font-size: 12px;
-    color: #64748b;
+    color: #6b7280;
     font-weight: 400;
 }
 
@@ -2049,9 +2025,9 @@ body {
 }
 
 .header-status-strip {
-    background: #f8fafc;
-    border-top: 1px solid #eef2f6;
-    padding: 7px 24px;
+    background: #f9fafb;
+    border-top: 1px solid #ebedf0;
+    padding: 6px 24px;
 }
 
 .header-status-strip .header-badges {
@@ -2066,230 +2042,214 @@ body {
 .badge-chip {
     font-size: 11.5px;
     font-weight: 500;
-    color: #475569;
+    color: #374151;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    padding: 3px 10px;
-    border-radius: 999px;
+    border: 1px solid #d8dde6;
+    padding: 2px 8px;
+    border-radius: 4px;
     line-height: 1.4;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.badge-chip:hover {
-    border-color: #cbd5e1;
-}
-
-/* Refined Buttons */
+/* Flat Crisp Buttons */
 .btn {
-    border-radius: 8px;
+    border-radius: 5px;
     font-weight: 600;
     font-size: 12.5px;
-    letter-spacing: -0.01em;
-    padding: 7px 14px;
-    transition: all 0.15s ease;
+    padding: 6px 13px;
+    box-shadow: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .btn-primary {
-    background: #2563eb;
-    border: 1px solid #1d4ed8;
+    background: #1d4ed8;
+    border: 1px solid #1e40af;
     color: #ffffff;
-    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.18);
 }
 
 .btn-primary:hover {
-    background: #1d4ed8;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    background: #1e40af;
 }
 
 .btn-secondary {
     background: #ffffff;
-    border: 1px solid #d6dde8;
-    color: #334155;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    border: 1px solid #d1d5db;
+    color: #374151;
 }
 
 .btn-secondary:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-    color: #0f172a;
+    background: #f3f4f6;
+    border-color: #9ca3af;
+    color: #111827;
 }
 
 /* Dashboard Container & Spacing */
 .dashboard-body {
     max-width: 1480px;
     margin: 0 auto;
-    padding: 18px 24px 36px;
-    gap: 16px;
+    padding: 16px 24px 32px;
+    gap: 14px;
 }
 
-/* Unified Elevated Cards */
+/* Flat Crisp Cards (no floating shadows) */
 .command-bar,
 .metric-card,
 .panel,
+.card-panel,
 .live-network-banner,
 .tabs-section {
     background: var(--bg-surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card);
+    border-radius: 6px;
+    box-shadow: none;
 }
 
 .command-bar {
-    padding: 14px 18px;
+    padding: 12px 16px;
 }
 
 .command-title {
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #6b7280;
 }
 
-/* Segmented Pill Toggle */
+/* Clean Segmented Toggle */
 .policy-toggle {
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    padding: 3px;
-    gap: 3px;
+    background: #f3f4f6;
+    border: 1px solid #d8dde6;
+    border-radius: 5px;
+    padding: 2px;
+    gap: 2px;
 }
 
 .policy-toggle .toggle-btn {
-    border-radius: 7px;
+    border-radius: 4px;
     border: none;
     background: transparent;
-    color: #475569;
+    color: #4b5563;
     font-size: 12.5px;
     font-weight: 600;
-    padding: 7px 14px;
-    transition: all 0.15s ease;
+    padding: 6px 12px;
 }
 
 .policy-toggle .toggle-btn:hover:not(.active) {
-    color: #0f172a;
-    background: rgba(255, 255, 255, 0.55);
+    color: #111827;
 }
 
 .policy-toggle .toggle-btn.active {
     background: #ffffff;
-    color: #0f172a;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.04);
+    color: #111827;
+    border: 1px solid #d1d5db;
+    box-shadow: none;
 }
 
-/* Clean Inputs & Selects */
+/* Inputs & Selects */
 .select-input,
 .device-policy-select,
 .device-rate-input {
-    border-radius: 8px;
-    border: 1px solid #d6dde8;
+    border-radius: 5px;
+    border: 1px solid #d1d5db;
     background-color: #ffffff;
-    color: #0f172a;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    color: #111827;
 }
 
 .select-input:focus,
 .device-policy-select:focus,
 .device-rate-input:focus {
     outline: none;
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    border-color: #1d4ed8;
+    box-shadow: none;
 }
 
-/* Crisp KPI Metric Cards */
+/* KPI Metric Cards */
 .metric-card {
-    padding: 16px 18px;
-    transition: box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.metric-card:hover {
-    border-color: #d6dde8;
-    box-shadow: var(--shadow-hover);
+    padding: 14px 16px;
 }
 
 .metric-label {
     font-size: 12.5px;
     font-weight: 600;
-    color: #475569;
+    color: #4b5563;
 }
 
 .metric-value {
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
-    color: #0f172a;
+    letter-spacing: -0.02em;
+    color: #111827;
 }
 
 .status-tag {
-    border-radius: 999px;
+    border-radius: 4px;
     font-size: 11px;
     font-weight: 600;
-    padding: 2px 9px;
+    padding: 2px 7px;
 }
 
-/* Topology Canvas Subtle Dot-Grid */
+/* Clean Plain Topology Canvas (no dot-grid) */
 .topology-container,
 .canvas-wrapper {
-    background-color: #fafbfd;
-    background-image: radial-gradient(#dde4ee 1px, transparent 1px);
-    background-size: 18px 18px;
-    border-radius: 10px;
-    border: 1px solid #e5e9f0;
+    background: #ffffff;
+    background-image: none;
+    border-radius: 5px;
+    border: 1px solid var(--border);
 }
 
 /* Clean Tables */
 .data-table th,
 .lan-devices-table th {
-    background: #f8fafc;
-    color: #64748b;
+    background: #f9fafb;
+    color: #4b5563;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid #e5e9f0;
-    padding: 10px 12px;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--border);
+    padding: 9px 12px;
 }
 
 .data-table td,
 .lan-devices-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid #f1f5f9;
+    padding: 9px 12px;
+    border-bottom: 1px solid #f1f3f5;
     font-variant-numeric: tabular-nums;
 }
 
 .data-table tbody tr:hover,
 .lan-devices-table tbody tr:hover {
-    background: #f8fafc;
+    background: #f9fafb;
 }
 
-/* Clean Pill Tab Navigation */
+/* Clean Flat Tabs */
 .tabs-nav {
-    background: #f8fafc;
-    border-bottom: 1px solid #e5e9f0;
-    padding: 8px 12px;
-    gap: 6px;
-    border-radius: 12px 12px 0 0;
+    background: #f9fafb;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px 0;
+    gap: 4px;
+    border-radius: 6px 6px 0 0;
 }
 
 .tab-item {
-    border-radius: 8px;
+    border-radius: 4px 4px 0 0;
     border: 1px solid transparent;
-    padding: 7px 13px;
+    border-bottom: none;
+    padding: 7px 12px;
     font-size: 12.5px;
     font-weight: 600;
-    color: #475569;
-    transition: all 0.15s ease;
+    color: #4b5563;
 }
 
 .tab-item:hover:not(.active) {
-    background: #eef2f6;
-    color: #0f172a;
+    background: #f3f4f6;
+    color: #111827;
 }
 
 .tab-item.active {
     background: #ffffff;
-    color: #2563eb;
-    border-color: #e2e8f0;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    color: #1d4ed8;
+    border-color: var(--border);
+    box-shadow: none;
 }
 
 @media (max-width: 768px) {
@@ -2297,7 +2257,7 @@ body {
         padding: 10px 14px;
     }
     .header-status-strip {
-        padding: 7px 14px;
+        padding: 6px 14px;
     }
     .dashboard-body {
         padding: 12px 14px 28px;
