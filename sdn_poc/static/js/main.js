@@ -24,21 +24,21 @@ let pollTimer = null;
 const canvas = document.getElementById("topologyCanvas");
 const ctx = canvas.getContext("2d");
 
-// Precise layout coordinates (760 x 380 canvas)
-const nodes = {
+// Preset layout coordinates (760 x 380 canvas) — used in simulation presets; LIVE_HOST builds nodes/links dynamically
+const DEFAULT_NODES = {
     gw: { id: "gw", name: "Gateway", sub: "10.0.0.1", type: "gateway", x: 60, y: 190, color: "#64748b" },
     s1_core: { id: "s1_core", name: "Host SDN Core", sub: "DPID 0x01", type: "switch", x: 205, y: 190, color: "#2563eb" },
     s2_acad: { id: "s2_acad", name: "Priority Tier", sub: "Queue 1 · SLA", type: "switch", x: 380, y: 95, color: "#059669" },
     s3_admn: { id: "s3_admn", name: "Services Tier", sub: "Queue 2 · MIS", type: "switch", x: 380, y: 190, color: "#2563eb" },
     s4_dorm: { id: "s4_dorm", name: "Clients Tier", sub: "Meter · Cap", type: "switch", x: 380, y: 285, color: "#d97706" },
-    h_lms: { id: "h_lms", name: "Web & Cloud", sub: "10.0.1.15", type: "host", x: 565, y: 70, color: "#059669", fid: "f_lms" },
-    h_video: { id: "h_video", name: "Video/VoIP", sub: "10.0.1.25", type: "host", x: 565, y: 130, color: "#0284c7", fid: "f_video" },
-    h_admin: { id: "h_admin", name: "Workstation", sub: "10.0.2.10", type: "host", x: 565, y: 190, color: "#2563eb", fid: "f_admin" },
-    h_stream: { id: "h_stream", name: "HD Stream", sub: "10.0.3.50", type: "host", x: 565, y: 250, color: "#d97706", fid: "f_stream" },
-    h_bulk: { id: "h_bulk", name: "Bulk Sync", sub: "10.0.3.80", type: "host", x: 565, y: 310, color: "#dc2626", fid: "f_bulk" }
+    h_lms: { id: "h_lms", name: "Web & Cloud", sub: "10.0.1.15", type: "host", x: 565, y: 70, color: "#059669", fid: "f_lms", tierId: "s2_acad" },
+    h_video: { id: "h_video", name: "Video/VoIP", sub: "10.0.1.25", type: "host", x: 565, y: 130, color: "#0284c7", fid: "f_video", tierId: "s2_acad" },
+    h_admin: { id: "h_admin", name: "Workstation", sub: "10.0.2.10", type: "host", x: 565, y: 190, color: "#2563eb", fid: "f_admin", tierId: "s3_admn" },
+    h_stream: { id: "h_stream", name: "HD Stream", sub: "10.0.3.50", type: "host", x: 565, y: 250, color: "#d97706", fid: "f_stream", tierId: "s4_dorm" },
+    h_bulk: { id: "h_bulk", name: "Bulk Sync", sub: "10.0.3.80", type: "host", x: 565, y: 310, color: "#dc2626", fid: "f_bulk", tierId: "s4_dorm" }
 };
 
-const links = [
+const DEFAULT_LINKS = [
     { from: "s1_core", to: "gw", label: "eth0 (100M Bottleneck)", isUplink: true },
     { from: "s2_acad", to: "s1_core", label: "p1" },
     { from: "s3_admn", to: "s1_core", label: "p2" },
@@ -49,6 +49,10 @@ const links = [
     { from: "h_stream", to: "s4_dorm", label: "eth1" },
     { from: "h_bulk", to: "s4_dorm", label: "eth2" }
 ];
+
+let nodes = Object.fromEntries(Object.entries(DEFAULT_NODES).map(([k, v]) => [k, { ...v }]));
+let links = DEFAULT_LINKS.map(l => ({ ...l }));
+let _lastTopologySignature = "";
 
 // Rich Architectural & Telemetry Metadata for Hover Explanations
 const nodeMeta = {
@@ -506,25 +510,12 @@ function createParticle(flowId, color, pathNodes) {
 
 function initParticles() {
     particles = [];
-    const flowPaths = {
-        "f_lms": ["h_lms", "s2_acad", "s1_core", "gw"],
-        "f_video": ["h_video", "s2_acad", "s1_core", "gw"],
-        "f_admin": ["h_admin", "s3_admn", "s1_core", "gw"],
-        "f_stream": ["h_stream", "s4_dorm", "s1_core", "gw"],
-        "f_bulk": ["h_bulk", "s4_dorm", "s1_core", "gw"]
-    };
-    const flowColors = {
-        "f_lms": "#059669",
-        "f_video": "#0284c7",
-        "f_admin": "#2563eb",
-        "f_stream": "#d97706",
-        "f_bulk": "#dc2626"
-    };
-
+    const hostList = Object.values(nodes).filter(n => n.type === "host" && !n.isIdle && n.tierId && nodes[n.tierId]);
+    if (hostList.length === 0) return;
     for (let i = 0; i < NUM_PARTICLES; i++) {
-        const fkeys = Object.keys(flowPaths);
-        const randKey = fkeys[Math.floor(Math.random() * fkeys.length)];
-        const p = createParticle(randKey, flowColors[randKey], flowPaths[randKey]);
+        const hn = hostList[i % hostList.length];
+        const path = [hn.id, hn.tierId, "s1_core", "gw"];
+        const p = createParticle(hn.fid || "f_lms", hn.color || "#059669", path);
         p.progress = Math.random();
         p.pathIndex = Math.floor(Math.random() * (p.path.length - 1));
         particles.push(p);
@@ -567,9 +558,14 @@ function renderTopology(nowTs) {
         }
         return flowMbps(hn.fid);
     };
-    const p1Mbps = hostActualMbps("h_lms") + hostActualMbps("h_video");
-    const p2Mbps = hostActualMbps("h_admin");
-    const p3Mbps = hostActualMbps("h_stream") + hostActualMbps("h_bulk");
+    let p1Mbps = 0, p2Mbps = 0, p3Mbps = 0;
+    Object.values(nodes).forEach(n => {
+        if (n.type !== "host" || n.isIdle) return;
+        const rate = hostActualMbps(n.id);
+        if (n.tierId === "s2_acad") p1Mbps += rate;
+        else if (n.tierId === "s3_admn") p2Mbps += rate;
+        else if (n.tierId === "s4_dorm") p3Mbps += rate;
+    });
     const uplinkMbps = p1Mbps + p2Mbps + p3Mbps;
     const linkMbpsMap = { p1: p1Mbps, p2: p2Mbps, p3: p3Mbps };
 
@@ -1547,53 +1543,147 @@ function updateLiveHostPanel(liveHost, ofpChannel, isFifo) {
     const weights = { f_lms: "5.0", f_video: "4.5", f_admin: "3.0", f_stream: "1.0", f_bulk: "0.5" };
 
     if (currentTrafficSource === "LIVE_HOST" && lanDevices.length > 0) {
-        if (liveHost.gateway_ip) {
-            nodes.gw.sub = liveHost.gateway_ip;
-        }
-        const hostNodeKeys = ["h_lms", "h_video", "h_admin", "h_stream", "h_bulk"];
+        // Build dynamic topology strictly from real connected devices (no empty placeholder slots)
         const nonGwDevices = lanDevices.filter(d => !d.is_gateway);
-        hostNodeKeys.forEach((hKey, idx) => {
-            const fid = flowKeys[idx];
+        // Sort: Hotspot clients first, then This PC, then active LAN peers (max 7 for crisp layout)
+        const sortedLive = [...nonGwDevices].sort((a, b) => {
+            const rank = (d) => (d.is_hotspot_client ? 0 : (d.is_self ? 1 : 2));
+            return rank(a) - rank(b);
+        }).slice(0, 7);
+
+        const policyColor = {
+            f_lms: "#059669",
+            f_video: "#0284c7",
+            f_admin: "#2563eb",
+            f_stream: "#d97706",
+            f_bulk: "#dc2626",
+            BLOCK: "#dc2626"
+        };
+        const policyTier = {
+            f_lms: "s2_acad",
+            f_video: "s2_acad",
+            f_admin: "s3_admn",
+            f_stream: "s4_dorm",
+            f_bulk: "s4_dorm",
+            BLOCK: "s4_dorm"
+        };
+        const tierOrder = ["s2_acad", "s3_admn", "s4_dorm"];
+        const tierPortLabel = { s2_acad: "p1", s3_admn: "p2", s4_dorm: "p3" };
+
+        // Group real devices by their actual assigned QoS tier
+        const grouped = { s2_acad: [], s3_admn: [], s4_dorm: [] };
+        sortedLive.forEach((dev) => {
+            const pol = dev.assigned_flow_id || dev.policy || (dev.is_hotspot_client || dev.is_self ? "f_lms" : "f_stream");
+            const tId = policyTier[pol] || "s4_dorm";
+            grouped[tId].push({ dev, pol });
+        });
+
+        const nextNodes = {
+            gw: { ...DEFAULT_NODES.gw, sub: liveHost.gateway_ip || DEFAULT_NODES.gw.sub },
+            s1_core: { ...DEFAULT_NODES.s1_core }
+        };
+        const nextLinks = [
+            { from: "s1_core", to: "gw", label: "eth0 (Uplink)", isUplink: true }
+        ];
+
+        // Lay out active hosts vertically with clean even spacing
+        const orderedHosts = [];
+        tierOrder.forEach(tId => {
+            grouped[tId].forEach((entry, idxInTier) => {
+                orderedHosts.push({ ...entry, tierId: tId, idxInTier });
+            });
+        });
+
+        const count = orderedHosts.length;
+        const topPad = count <= 2 ? 120 : (count <= 4 ? 75 : 45);
+        const bottomPad = 380 - topPad;
+        const stepY = count > 1 ? (bottomPad - topPad) / (count - 1) : 0;
+
+        const tierHostYs = { s2_acad: [], s3_admn: [], s4_dorm: [] };
+        orderedHosts.forEach((item, globalIdx) => {
+            const { dev, pol, tierId, idxInTier } = item;
+            const yPos = count === 1 ? 190 : Math.round(topPad + globalIdx * stepY);
+            tierHostYs[tierId].push(yPos);
+
+            const lastOctet = dev.ip.split(".").pop();
+            const isHs = Boolean(dev.is_hotspot_client);
+            let shortBrand = (dev.device_name || dev.vendor || "Device")
+                .replace(/\s*\[Hotspot\]/gi, "")
+                .replace(/\s*\(\.\d+\)$/, "")
+                .trim();
+            if (dev.is_self || shortBrand.includes("(Host PC)")) shortBrand = "This PC";
+            else if (shortBrand.includes("Android / iOS")) shortBrand = "Phone";
+            else if (shortBrand.length > 16) shortBrand = shortBrand.slice(0, 15).trim() + "…";
+            const label = isHs ? `${shortBrand} [HS]` : `${shortBrand} (.${lastOctet})`;
+
+            const hostId = `live_${dev.ip.replace(/\./g, "_")}`;
+            const liveSub = pol === "BLOCK"
+                ? `${dev.ip} · BLOCKED`
+                : (typeof dev.live_mbps === "number" && dev.live_mbps >= 0.05 ? `${dev.ip} · ${dev.live_mbps.toFixed(1)}M` : dev.ip);
+
+            nextNodes[hostId] = {
+                id: hostId,
+                name: label,
+                sub: liveSub,
+                type: "host",
+                x: 565,
+                y: yPos,
+                color: policyColor[pol] || "#059669",
+                fid: pol === "BLOCK" ? "f_bulk" : pol,
+                tierId: tierId,
+                liveDevice: dev,
+                isIdle: false
+            };
+            nextLinks.push({
+                from: hostId,
+                to: tierId,
+                label: isHs ? `hs${idxInTier + 1}` : `lan${idxInTier + 1}`
+            });
+        });
+
+        // Add ONLY the QoS tiers that have at least one connected device, centered on their hosts
+        tierOrder.forEach(tId => {
+            const ys = tierHostYs[tId];
+            if (ys.length === 0) return;
+            const avgY = Math.round(ys.reduce((a, b) => a + b, 0) / ys.length);
+            nextNodes[tId] = { ...DEFAULT_NODES[tId], y: avgY };
+            nextLinks.push({ from: tId, to: "s1_core", label: tierPortLabel[tId] });
+        });
+
+        const sig = "LIVE:" + orderedHosts.map(h => `${h.dev.ip}@${h.tierId}:${h.pol}`).join("|");
+        nodes = nextNodes;
+        links = nextLinks;
+        if (sig !== _lastTopologySignature) {
+            _lastTopologySignature = sig;
+            initParticles();
+        }
+
+        // Keep slider pills informative with real devices
+        flowKeys.forEach((fid, idx) => {
             const pillEl = document.getElementById(`pill-${fid}`);
-            if (idx < nonGwDevices.length) {
-                const dev = nonGwDevices[idx];
-                const lastOctet = dev.ip.split(".").pop();
-                const isHs = Boolean(dev.is_hotspot_client);
-                let shortBrand = (dev.device_name || dev.vendor || "Device")
-                    .replace(/\s*\[Hotspot\]/gi, "")
-                    .replace(/\s*\(\.\d+\)$/, "")
-                    .trim();
-                if (dev.is_self || shortBrand.includes("(Host PC)")) shortBrand = "This PC";
-                else if (shortBrand.includes("Android / iOS")) shortBrand = "Phone";
-                else if (shortBrand.length > 16) shortBrand = shortBrand.slice(0, 15).trim() + "…";
-                const label = isHs ? `${shortBrand} [HS]` : `${shortBrand} (.${lastOctet})`;
-                nodes[hKey].name = label;
-                nodes[hKey].sub = dev.ip;
-                nodes[hKey].liveDevice = dev;
-                nodes[hKey].isIdle = false;
-                if (pillEl) {
-                    pillEl.textContent = `${label} • W: ${weights[fid]}`;
-                }
+            if (!pillEl) return;
+            const matchDev = sortedLive.find(d => (d.assigned_flow_id || d.policy) === fid) || sortedLive[idx];
+            if (matchDev) {
+                const lastOctet = matchDev.ip.split(".").pop();
+                const shortName = matchDev.is_self ? "This PC" : (matchDev.device_name || matchDev.vendor || `Device .${lastOctet}`).slice(0, 14);
+                pillEl.textContent = `${shortName} • W: ${weights[fid]}`;
             } else {
-                nodes[hKey].name = "No Device";
-                nodes[hKey].sub = "Idle Slot";
-                nodes[hKey].liveDevice = null;
-                nodes[hKey].isIdle = true;
-                if (pillEl && presetLabels[hKey]) {
-                    pillEl.textContent = presetLabels[hKey].pill;
-                }
+                const hKey = `h_${fid.replace("f_", "")}`;
+                if (presetLabels[hKey]) pillEl.textContent = presetLabels[hKey].pill;
             }
         });
     } else {
-        nodes.gw.sub = "10.0.0.1";
+        const sig = "PRESET";
+        nodes = Object.fromEntries(Object.entries(DEFAULT_NODES).map(([k, v]) => [k, { ...v }]));
+        links = DEFAULT_LINKS.map(l => ({ ...l }));
         for (const [hKey, defInfo] of Object.entries(presetLabels)) {
-            nodes[hKey].name = defInfo.name;
-            nodes[hKey].sub = defInfo.sub;
-            nodes[hKey].liveDevice = null;
-            nodes[hKey].isIdle = false;
             const fid = hKey.replace("h_", "f_");
             const pillEl = document.getElementById(`pill-${fid}`);
             if (pillEl) pillEl.textContent = defInfo.pill;
+        }
+        if (sig !== _lastTopologySignature) {
+            _lastTopologySignature = sig;
+            initParticles();
         }
     }
 

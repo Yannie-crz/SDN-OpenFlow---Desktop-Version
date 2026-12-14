@@ -15,12 +15,28 @@
 <body>
     <!-- TOP HEADER -->
     <header class="app-header">
-        <div class="header-brand-group">
-            <span class="status-indicator online" title="SDN Controller Online"></span>
-            <div class="brand-text">
-                <span class="system-title">OpenFlow SDN Controller Console</span>
-                <span class="system-subtitle">SDN Traffic &amp; QoS Orchestrator &bull; OpenFlow 1.3 Telemetry</span>
+        <div class="header-top-row">
+            <div class="header-brand-group">
+                <div class="brand-logo" aria-hidden="true">
+                    <span class="status-indicator online" title="SDN Controller Online"></span>
+                </div>
+                <div class="brand-text">
+                    <span class="system-title">OpenFlow SDN Controller</span>
+                    <span class="system-subtitle">Traffic &amp; QoS Orchestrator &bull; OpenFlow 1.3</span>
+                </div>
             </div>
+
+            <div class="header-right">
+                <a href="/api/export_telemetry?format=json" class="btn btn-secondary" download title="Download JSON snapshot of telemetry, flow table, meters, and devices">
+                    Export Snapshot
+                </a>
+                <button id="btn-run-benchmark" class="btn btn-primary" onclick="executeBenchmark()">
+                    Run 50-Trial Benchmark
+                </button>
+            </div>
+        </div>
+
+        <div class="header-status-strip" aria-label="Controller Status Telemetry">
             <div class="header-badges">
                 <span class="badge-chip"><span class="chip-dot"></span> OpenFlow 1.3 (0x04)</span>
                 <span class="badge-chip" id="header-cap-badge">Uplink Cap: 10.0 Mbps</span>
@@ -28,15 +44,6 @@
                 <span class="badge-chip" id="header-os-badge" title="Windows Kernel QoS / Admin &amp; Hotspot enforcement status">OS QoS: Checking...</span>
                 <span class="badge-chip" id="header-hs-dns-badge" title="Windows Mobile Hotspot ICS &amp; DNS (192.168.137.1:53) health">Hotspot: Checking...</span>
             </div>
-        </div>
-
-        <div class="header-right">
-            <a href="/api/export_telemetry?format=json" class="btn btn-secondary" download title="Download JSON snapshot of telemetry, flow table, meters, and devices">
-                Export Snapshot
-            </a>
-            <button id="btn-run-benchmark" class="btn btn-primary" onclick="executeBenchmark()">
-                Run Batch Evaluation (50 Trials)
-            </button>
         </div>
     </header>
 
