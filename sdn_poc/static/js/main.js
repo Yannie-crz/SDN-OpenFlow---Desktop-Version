@@ -1489,7 +1489,7 @@ function updateLiveHostPanel(liveHost, ofpChannel, isFifo) {
                     ` : "";
                     qosCellHtml = `
                         <div class="device-qos-controls">
-                            <select onchange="onDevicePolicyChange('${d.ip}', this.value)" class="device-qos-select mono ${isBlocked ? 'blocked' : ''}" title="Assign OpenFlow QoS Queue, Meter Cap, or Drop Rule to ${d.ip}">
+                            <select id="dev-policy-${ipId}" name="dev-policy-${ipId}" onchange="onDevicePolicyChange('${d.ip}', this.value)" class="device-qos-select mono ${isBlocked ? 'blocked' : ''}" title="Assign OpenFlow QoS Queue, Meter Cap, or Drop Rule to ${d.ip}">
                                 ${optsHtml}
                             </select>
                             <button onclick="runDeviceTransferTest('${d.ip}', '${curFlow}', '${safeTitle}')" class="device-qos-test-btn" title="Transmit a real 512 KB TCP payload shaped by ${d.ip}'s active OpenFlow policy">Test</button>
