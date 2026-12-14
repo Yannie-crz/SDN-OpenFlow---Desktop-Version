@@ -80,6 +80,58 @@ function toggleTopologyHotspotFilter() {
 window.toggleTopologyHotspotFilter = toggleTopologyHotspotFilter;
 document.addEventListener("DOMContentLoaded", syncTopologyFilterBtn);
 
+function updateSpeedometerGauge(speedMbps, maxScale) {
+    const speedoArc = document.getElementById("speedo-arc");
+    const speedoNeedle = document.getElementById("speedo-needle");
+    const speedoMid = document.getElementById("speedo-mid-label");
+    const speedoMax = document.getElementById("speedo-max-label");
+    if (!speedoArc || !speedoNeedle) return;
+    const scale = Math.max(1, Number(maxScale) || 100);
+    const val = Math.max(0, Number(speedMbps) || 0);
+    const ratio = Math.min(1, val / scale);
+    const arcLen = 213.63;
+    speedoArc.setAttribute("stroke-dashoffset", (arcLen * (1 - ratio)).toFixed(2));
+    speedoArc.setAttribute("stroke", ratio >= 0.92 ? "#dc2626" : (ratio >= 0.72 ? "#d97706" : "#1d4ed8"));
+    const deg = -90 + ratio * 180;
+    speedoNeedle.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    if (speedoMid) speedoMid.textContent = (scale / 2).toFixed(0);
+    if (speedoMax) speedoMax.textContent = scale.toFixed(0);
+}
+
+async function runSpeedometerTest() {
+    const btn = document.getElementById("btn-speedtest");
+    const subEl = document.getElementById("sub-util");
+    const valEl = document.getElementById("val-util");
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Testing...";
+    }
+    if (subEl) subEl.textContent = "Measuring real WAN download (5 MB)...";
+    try {
+        const res = await fetch("/api/speedtest", { method: "POST" });
+        const j = await res.json();
+        if (j.success && typeof j.download_mbps === "number") {
+            window._speedtestResultMbps = j.download_mbps;
+            window._speedtestSubText = `ISP Speedtest: ${j.download_mbps.toFixed(2)} Mbps (${j.elapsed_sec}s)`;
+            window._speedtestHoldUntil = Date.now() + 10000;
+            if (valEl) valEl.textContent = j.download_mbps.toFixed(2);
+            if (subEl) subEl.textContent = window._speedtestSubText;
+            const scale = Math.max(currentLinkCapacity || 100, Math.ceil(j.download_mbps / 10) * 10);
+            updateSpeedometerGauge(j.download_mbps, scale);
+        } else {
+            if (subEl) subEl.textContent = `Speedtest failed: ${j.error || "offline"}`;
+        }
+    } catch (e) {
+        if (subEl) subEl.textContent = "Speedtest failed (check internet)";
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Test";
+        }
+    }
+}
+window.runSpeedometerTest = runSpeedometerTest;
+
 // Rich Architectural & Telemetry Metadata for Hover Explanations
 const nodeMeta = {
     gw: {
@@ -642,17 +694,19 @@ function renderTopology(nowTs) {
             ctx.fillText(txt, midX, midY - 4);
             ctx.textAlign = "left";
         } else if (l.label) {
-            // Position host access labels (lan1/hs1) 62% toward the host so they never clip against tier boxes
+            // Center host access labels (lan1/hs1) dead-center on the link line at 62% toward the host
             const lx = n2.x + (n1.x - n2.x) * 0.62;
             const ly = n2.y + (n1.y - n2.y) * 0.62;
+            ctx.save();
             ctx.font = "9px 'JetBrains Mono', monospace";
             const tw = ctx.measureText(l.label).width;
-            ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
-            ctx.fillRect(lx - tw / 2 - 2, ly - 10, tw + 4, 11);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(lx - tw / 2 - 3, ly - 6, tw + 6, 12);
             ctx.fillStyle = isHoveredLink ? "#0284c7" : "#64748b";
             ctx.textAlign = "center";
-            ctx.fillText(l.label, lx, ly - 2);
-            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(l.label, lx, ly + 0.5);
+            ctx.restore();
         }
     });
 
@@ -919,12 +973,28 @@ function updateDashboard(data) {
         subLoss.textContent = `Delivered: ${(dp.total_rx_packets || 0).toLocaleString()} pkts via Priority Queues`;
     }
 
-    // Utilization & Dynamic Link Capacity
+    // Utilization, Dynamic Link Capacity & Live Speedometer Gauge
     const cap = t.link_capacity_mbps || currentLinkCapacity;
-    document.getElementById("val-util").textContent = t.total_throughput_mbps.toFixed(2);
+    let displaySpeed = t.total_throughput_mbps || 0;
+    let speedSubText = `Uplink load: ${t.link_utilization_pct}% • Ingress demand: ${t.total_demand_mbps.toFixed(2)} Mbps`;
+    if (window._speedtestHoldUntil && Date.now() < window._speedtestHoldUntil && typeof window._speedtestResultMbps === "number") {
+        displaySpeed = window._speedtestResultMbps;
+        speedSubText = window._speedtestSubText || `ISP Download: ${displaySpeed.toFixed(2)} Mbps`;
+    } else if (currentTrafficSource === "LIVE_HOST" && data.live_host) {
+        const rx = Number(data.live_host.rx_mbps || 0);
+        const tx = Number(data.live_host.tx_mbps || 0);
+        const wdDevs = (data.live_host.windivert && data.live_host.windivert.devices) ? data.live_host.windivert.devices : {};
+        const hsLive = Object.values(wdDevs).reduce((acc, d) => acc + Number(d.live_mbps || 0), 0);
+        displaySpeed = Math.max(displaySpeed, rx + tx, hsLive);
+        speedSubText = `↓ ${rx.toFixed(2)} Mbps • ↑ ${tx.toFixed(2)} Mbps` + (hsLive >= 0.05 ? ` • HS ${hsLive.toFixed(1)}M` : "");
+    }
+    document.getElementById("val-util").textContent = displaySpeed.toFixed(2);
     document.getElementById("tag-util").textContent = `${cap.toFixed(1)} Mbps Cap`;
-    document.getElementById("bar-util").style.width = `${Math.min(100, t.link_utilization_pct)}%`;
-    document.getElementById("sub-util").textContent = `Uplink load: ${t.link_utilization_pct}% • Ingress demand: ${t.total_demand_mbps.toFixed(2)} Mbps`;
+    document.getElementById("bar-util").style.width = `${Math.min(100, (displaySpeed / Math.max(1, cap)) * 100)}%`;
+    document.getElementById("sub-util").textContent = speedSubText;
+
+    // Update SVG Speedometer Arc & Needle (CSS transform + transform-origin: 90px 88px)
+    updateSpeedometerGauge(displaySpeed, Math.max(cap, displaySpeed > cap ? Math.ceil(displaySpeed / 10) * 10 : cap));
 
     const hdrCap = document.getElementById("header-cap-badge");
     if (hdrCap) hdrCap.textContent = `Uplink Cap: ${cap.toFixed(1)} Mbps`;

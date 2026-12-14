@@ -442,6 +442,39 @@ def fix_hotspot_dns():
     return jsonify(res)
 
 
+@app.route("/api/speedtest", methods=["POST"])
+def run_internet_speedtest():
+    """Measures real WAN download speed (Mbps) via a lightweight 5 MB HTTPS fetch."""
+    import urllib.request
+    test_bytes = 5_000_000
+    url = f"https://speed.cloudflare.com/__down?bytes={test_bytes}"
+    t0 = time.perf_counter()
+    total_read = 0
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "SDN-OpenFlow-PoC/1.3"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                total_read += len(chunk)
+        elapsed = max(0.05, time.perf_counter() - t0)
+        mbps = round((total_read * 8.0) / (elapsed * 1_000_000.0), 2)
+        simulator.log_event("INFO", "SPEEDTEST", f"Measured WAN download speed: {mbps} Mbps ({total_read / 1_000_000:.1f} MB in {elapsed:.2f}s)")
+        return jsonify({
+            "success": True,
+            "download_mbps": mbps,
+            "bytes": total_read,
+            "elapsed_sec": round(elapsed, 2),
+        })
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "download_mbps": 0.0,
+            "error": str(e),
+        }), 502
+
+
 @app.route("/api/export_telemetry", methods=["GET"])
 def export_telemetry():
     """Exports the current controller snapshot (telemetry, flows, meters, devices) as JSON or CSV."""

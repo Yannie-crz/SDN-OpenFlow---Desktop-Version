@@ -126,21 +126,41 @@
                 </div>
             </div>
 
-            <!-- Total Interface Throughput -->
-            <div class="metric-card" id="card-util">
+            <!-- Total Interface Throughput + Live Speedometer -->
+            <div class="metric-card metric-card-speedo" id="card-util">
                 <div class="metric-header">
-                    <span class="metric-label">Interface Utilization</span>
-                    <span class="status-tag neutral" id="tag-util">100.0 Mbps Cap</span>
+                    <span class="metric-label">Live Internet Speed</span>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span class="status-tag neutral" id="tag-util">100.0 Mbps Cap</span>
+                        <button id="btn-speedtest" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:11px;" onclick="runSpeedometerTest()" title="Run a quick 5 MB real internet download speed test">Test</button>
+                    </div>
                 </div>
-                <div class="metric-main">
-                    <span class="metric-value" id="val-util">100.0</span>
-                    <span class="metric-unit">Mbps</span>
+                <div class="speedo-wrap">
+                    <svg class="speedo-svg" viewBox="0 0 180 102" aria-label="Live Internet Speedometer">
+                        <!-- Track Arc (semicircle radius 68, center 90,88, arc length pi*68 = 213.63) -->
+                        <path class="speedo-track" d="M 22 88 A 68 68 0 0 1 158 88" fill="none" stroke="#e5e7eb" stroke-width="10" stroke-linecap="butt" />
+                        <!-- Active Value Arc -->
+                        <path id="speedo-arc" d="M 22 88 A 68 68 0 0 1 158 88" fill="none" stroke="#1d4ed8" stroke-width="10" stroke-linecap="butt" stroke-dasharray="213.63" stroke-dashoffset="213.63" />
+                        <!-- Scale labels -->
+                        <text x="16" y="99" class="speedo-tick">0</text>
+                        <text id="speedo-mid-label" x="90" y="13" text-anchor="middle" class="speedo-tick">50</text>
+                        <text id="speedo-max-label" x="164" y="99" text-anchor="end" class="speedo-tick">100</text>
+                        <!-- Needle -->
+                        <g id="speedo-needle" style="transform: rotate(-90deg);">
+                            <line x1="90" y1="88" x2="90" y2="28" stroke="#111827" stroke-width="2" stroke-linecap="round" />
+                            <circle cx="90" cy="88" r="4.5" fill="#111827" />
+                        </g>
+                    </svg>
+                    <div class="speedo-readout">
+                        <span class="metric-value" id="val-util">0.00</span>
+                        <span class="metric-unit">Mbps</span>
+                    </div>
                 </div>
-                <div class="progress-track">
-                    <div class="progress-fill" id="bar-util" style="width: 100%;"></div>
+                <div class="progress-track" style="display:none;">
+                    <div class="progress-fill" id="bar-util" style="width: 0%;"></div>
                 </div>
                 <div class="metric-footer" id="sub-util">
-                    Uplink load: 100.0% &bull; Ingress demand: 165.0 Mbps
+                    ↓ 0.00 Mbps &bull; ↑ 0.00 Mbps
                 </div>
             </div>
 
